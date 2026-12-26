@@ -1,6 +1,6 @@
 /** Drives the real desktop app: add a project from a session, write notes, send, pair a phone. */
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron } from 'playwright'
 
@@ -76,12 +76,16 @@ try {
 
   // Everything is still there after a restart.
   await app.close()
+  const saved = JSON.parse(readFileSync(join(dir, 'data/notes.json'), 'utf8')).recs.filter((r) => r.kind === 'note')
+  assert.deepEqual(saved.map((r) => r.f.status), ['open', 'open', 'open'], 'notes on disk after closing')
   app = await start()
   page = await app.firstWindow()
   page.setDefaultTimeout(8000)
+  if (process.env.SLOW) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SLOW) })
   await page.locator('.row', { hasText: 'Tide Clock' }).click()
-  assert.equal(await page.locator('.notes li').count(), 3)
+  // Counting doesn't wait, so first wait for a note to be on screen.
   await page.getByText('Příliš žluťoučký kůň').waitFor()
+  assert.equal(await page.locator('.notes li').count(), 3)
   await page.setViewportSize({ width: 480, height: 800 }).catch(() => {})
   console.log('Desktop app works')
 } catch (e) {
