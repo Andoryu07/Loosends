@@ -20,7 +20,8 @@
     "start": "npm run build && electron .",
     "icons": "node scripts/icons.mjs",
     "setup": "npm run build && electron-builder --win nsis --publish never",
-    "android": "npm run build && cap sync android"
+    "android": "npm run build && cap sync android",
+    "test:desktop": "npm run build && node test/e2e/desktop.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
@@ -48,5 +49,39 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "io.github.andoryu07.loosends",
+    "productName": "Loosends",
+    "electronLanguages": [
+      "en-US"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "dist/**",
+      "assets/*.png",
+      "!node_modules/**"
+    ],
+    "win": {
+      "icon": "assets/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Loosends-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }
