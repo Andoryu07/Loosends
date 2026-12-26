@@ -17,7 +17,7 @@ export function demoHost(): Host {
   const project = (n: number, name: string, color: number, days: number, more: Partial<Session> = {}) => {
     const folder = `C:\\Projects\\${name.replaceAll(' ', '')}`
     const repo = `https://github.com/you/${name.replaceAll(' ', '-').toLowerCase()}`
-    sessions.push({ id: id(n), hostId: `local_${n}`, title: `${name} app`, folder, name, repo, lastActive: now - days * DAY - 3_600_000, source: 'app', archived: false, live: '', mode: 'auto', recap: '', needs: '', ...more })
+    sessions.push({ id: id(n), hostId: `local_${n}`, title: `${name} app`, folder, name, repo, lastActive: now - days * DAY - 3_600_000, source: 'app', archived: false, temporary: false, live: '', mode: 'auto', recap: '', needs: '', ...more })
     if (color >= 0) store.patch('project', `p${n}`, { name, color, folder, repo, sessionId: id(n), mode: 'auto', rules: {}, createdAt: now - 90 * DAY, archived: false })
   }
   let k = 0

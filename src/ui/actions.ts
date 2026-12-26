@@ -53,7 +53,7 @@ export function sessionsFor(p: Project, sessions: Session[]) {
 export function suggestions(sessions: Session[], existing: Project[]) {
   const groups = new Map<string, Session[]>()
   for (const s of sessions) {
-    if (s.archived || !s.folder || existing.some((p) => belongs(p, s) || (p.repo && p.repo === s.repo))) continue
+    if (s.archived || s.temporary || !s.folder || existing.some((p) => belongs(p, s) || (p.repo && p.repo === s.repo))) continue
     const key = s.repo || s.folder.toLowerCase()
     groups.set(key, [...(groups.get(key) ?? []), s])
   }

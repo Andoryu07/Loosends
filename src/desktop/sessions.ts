@@ -5,8 +5,8 @@
  */
 import { existsSync } from 'node:fs'
 import { open, readdir, readFile, stat } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 import type { Session } from '../core/model'
 
 export interface Places {
@@ -51,6 +51,7 @@ export async function findSessions(places: Places): Promise<Session[]> {
   await Promise.all(
     [...known.values()].map(async (s) => {
       s.live = live.get(s.id) ?? ''
+      s.temporary = inside(s.folder, tmpdir())
       const git = await findRepo(s.folder)
       s.repo = git.repo
       // Folders the desktop app makes by itself have dated names that say nothing.
@@ -88,6 +89,7 @@ async function appSessions({ app }: Places): Promise<Session[]> {
         lastActive: Number(d.lastActivityAt) || 0,
         source: 'app',
         archived: d.isArchived === true,
+        temporary: false,
         live: '',
         mode: text(d.permissionMode),
         recap: (text(d.turnWrapUp?.description) || text(d.postTurnSummary?.status_detail)).slice(0, 500),
@@ -166,6 +168,7 @@ async function readTranscript(file: string, size: number, mtime: number): Promis
     lastActive: lastActive || mtime,
     source: 'terminal',
     archived: false,
+    temporary: false,
     live: '',
     mode: '',
     recap: '',
@@ -237,6 +240,8 @@ export function webAddress(url: string): string {
   const m = /^(?:https?:\/\/(?:[^@/]+@)?|ssh:\/\/(?:[^@/]+@)?|[^@/\s]+@)([\w.-]+)(?::\d+)?[:/](.+?)(?:\.git)?\/?$/.exec(url)
   return m ? `https://${m[1]}/${m[2]}` : ''
 }
+
+const inside = (path: string, dir: string) => resolve(path).toLowerCase().startsWith(resolve(dir).toLowerCase() + sep)
 
 const nameFromRepo = (repo: string) => repo.split('/').pop() ?? ''
 

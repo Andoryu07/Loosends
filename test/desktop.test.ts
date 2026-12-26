@@ -62,6 +62,7 @@ test('finds sessions from the app and the terminal', async () => {
     recap: 'Pushed 1.2.',
     needs: 'Try the build',
     live: 'busy',
+    temporary: true,
   })
 })
 

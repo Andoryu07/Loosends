@@ -89,6 +89,8 @@ export interface Session {
   lastActive: number
   source: 'app' | 'terminal'
   archived: boolean
+  /** Made in the system's temporary folder, so most likely by a script. */
+  temporary: boolean
   live: '' | 'idle' | 'busy'
   mode: string
   /** Claude's own summary of where things stood at the end of the last turn. */
