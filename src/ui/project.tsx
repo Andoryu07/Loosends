@@ -270,7 +270,7 @@ function Sent({ s, all }: { s: Send; all: Note[] }) {
     <section className={`sent ${s.status}`}>
       <h3>{head[s.status]}</h3>
       <p className="hint">
-        {s.sessionTitle ? `${s.sessionTitle}, ` : 'New session, '}
+        {s.sessionTitle || session?.title || 'New session'},{' '}
         {ago(s.createdAt)}
         {s.from && h.desktop && !s.from.startsWith('PC') ? `, from ${s.from}` : ''}
       </p>
