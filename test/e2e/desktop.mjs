@@ -6,7 +6,9 @@ import { _electron } from 'playwright'
 
 const dir = mkdtempSync(join(process.cwd(), 'dist/e2e-'))
 const work = join(dir, 'Tide Clock')
-mkdirSync(work)
+// Its own repository, or it would count as part of the one this test lives in.
+mkdirSync(join(work, '.git'), { recursive: true })
+writeFileSync(join(work, '.git/config'), '')
 const sessions = join(dir, 'roaming/Claude/claude-code-sessions/a/b')
 mkdirSync(sessions, { recursive: true })
 writeFileSync(
