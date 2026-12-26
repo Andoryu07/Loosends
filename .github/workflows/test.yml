@@ -38,7 +38,12 @@ jobs:
       - run: npm run test:desktop
 
   phone:
+    name: phone (Android API ${{ matrix.api }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ["36", "37.0"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -62,7 +67,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 36
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -73,5 +78,5 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: phone-pictures
+          name: phone-pictures-${{ matrix.api }}
           path: dist/phone-shots
