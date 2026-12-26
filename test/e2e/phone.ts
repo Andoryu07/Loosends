@@ -63,12 +63,8 @@ try {
   assert(device, 'no emulator')
   device.setDefaultTimeout(30_000)
 
-  // Android 17 asks about the local network. The answer itself is Android's business.
-  try {
-    adb('shell', 'pm', 'grant', PKG, 'android.permission.ACCESS_LOCAL_NETWORK')
-  } catch {
-    step('this Android has no local network permission')
-  }
+  const sdk = Number(adb('shell', 'getprop', 'ro.build.version.sdk'))
+  step(`Android API ${sdk}`)
 
   const link = pairingLink({ ...server.startPairing(), addresses: ['10.0.2.2'] })
   adb('shell', `am start -W -a android.intent.action.VIEW -d '${link}' ${PKG}`)
@@ -82,6 +78,10 @@ try {
   assert.equal(await page.locator('#pair-code').inputValue(), link)
   assert.equal(devices.length, 0)
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  if (sdk >= 37) {
+    step('Android asks about the local network')
+    await device.tap({ res: 'com.android.permissioncontroller:id/permission_allow_button' })
+  }
 
   step('the projects arrive')
   await page.locator('.row', { hasText: 'Plant Diary' }).waitFor()
@@ -120,6 +120,8 @@ try {
   step('it survives closing the app')
   await new Promise((r) => setTimeout(r, 1500))
   adb('shell', 'am', 'force-stop', PKG)
+  // Otherwise the next line can still hand out the screen of the app that was just closed.
+  await until('the old screen to go', () => device!.webViews().every((w) => w.pkg() !== PKG))
   adb('shell', 'am', 'start', '-W', '-n', `${PKG}/.MainActivity`)
   page = await (await device.webView({ pkg: PKG })).page()
   page.setDefaultTimeout(15_000)
