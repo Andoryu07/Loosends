@@ -64,7 +64,8 @@ async function main() {
     serverError: '',
     shortcut: prefs.shortcut,
     shortcutWorks: true,
-    autostart: app.getLoginItemSettings().openAtLogin,
+    // Windows compares the arguments too, so ask with the ones we set.
+    autostart: app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin,
   }
   // The address already used for commits on this PC is the best first guess.
   if (!settings(store).email && store.get(SETTINGS_ID)?.t.email === undefined && info.gitEmail) {
