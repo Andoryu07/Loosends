@@ -37,6 +37,13 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Tests run the same shrunk code people download: gradlew assembleDebug -Pshrink
+            if (project.hasProperty('shrink')) {
+                minifyEnabled true
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            }
+        }
         release {
             if (System.getenv('LOOSENDS_KEYSTORE')) signingConfig = signingConfigs.release
             minifyEnabled true
