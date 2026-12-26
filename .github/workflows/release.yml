@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run setup
+      - name: Try the packaged app
+        shell: bash
+        run: LOOSENDS_EXE="$PWD/release/win-unpacked/Loosends.exe" node test/e2e/desktop.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: setup
+          path: release/Loosends-Setup-*.exe
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+
+      # SIGNING_KEY holds the keystore password on its first line and the base64 keystore below it.
+      - name: Unpack the signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          test -n "$SIGNING_KEY" || { echo "::error::The SIGNING_KEY secret is not set"; exit 1; }
+          password=$(printf '%s\n' "$SIGNING_KEY" | head -n 1 | tr -d '\r')
+          echo "::add-mask::$password"
+          printf '%s\n' "$SIGNING_KEY" | tail -n +2 | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/loosends.p12"
+          echo "LOOSENDS_KEYSTORE=$RUNNER_TEMP/loosends.p12" >> "$GITHUB_ENV"
+          echo "LOOSENDS_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - run: npm ci
+      - run: npm run android
+      - run: ./gradlew assembleRelease
+        working-directory: android
+      - name: Check the signature
+        run: |
+          mkdir apk
+          cp android/app/build/outputs/apk/release/app-release.apk "apk/Loosends-${GITHUB_REF_NAME#v}.apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$tools/apksigner" verify --print-certs apk/*.apk | tee certs.txt
+          grep -q "CN=Loosends" certs.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: apk/*.apk
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          (cd files && sha256sum * | tee SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" files/* --title "Loosends $version" --notes-file "docs/releases/$version.md"
