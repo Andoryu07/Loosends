@@ -151,11 +151,11 @@ try {
   assert.deepEqual(errors, [])
   console.log('Phone app works')
 } catch (e) {
+  process.exitCode = 1
+  console.error(e)
   await shot('failure').catch(() => {})
   if (page) console.log(await page.locator('body').innerText().catch(() => ''))
   console.log(adb('logcat', '-d', '-t', '300', '-s', 'Capacitor:*', 'Capacitor/Console:*', 'AndroidRuntime:*', 'chromium:*'))
-  throw e
-} finally {
-  await device?.close()
-  await server.close()
 }
+// The connection to the emulator can stay open for good, and nothing after this point matters.
+process.exit()
