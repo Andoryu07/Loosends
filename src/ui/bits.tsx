@@ -134,7 +134,8 @@ export function Grow(p: {
     const el = ref.current
     if (!el) return
     el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
+    // The border is not part of the scroll height.
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
   }, [p.value])
   useEffect(() => {
     if (!p.focus || !ref.current) return
