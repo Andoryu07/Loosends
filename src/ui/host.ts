@@ -44,7 +44,7 @@ export interface PhoneActions {
   addresses: string[]
   lastSync: number
   version: string
-  pair(link: string): Promise<'ok' | 'offline' | 'refused' | 'invalid'>
+  pair(link: string): Promise<'ok' | 'offline' | 'refused' | 'blocked' | 'invalid'>
   unpair(): void
   sync(): void
   addAddress(address: string): void

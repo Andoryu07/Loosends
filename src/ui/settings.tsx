@@ -235,7 +235,9 @@ function PcLink({ phone }: { phone: PhoneActions }) {
           ? "That isn't a Loosends code."
           : r === 'refused'
             ? 'That code was already used or is too old. Open Phones on the PC again for a new one.'
-            : "Couldn't reach the PC. Check that both are on the same Wi-Fi and that Windows Firewall allows Loosends.",
+            : r === 'blocked'
+              ? "Android doesn't let Loosends reach other devices. Allow Nearby devices for it in Android's settings, then try again."
+              : "Couldn't reach the PC. Check that both are on the same Wi-Fi and that Windows Firewall allows Loosends.",
       )
     }
   }

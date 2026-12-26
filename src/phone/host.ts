@@ -67,12 +67,13 @@ export async function phoneHost(): Promise<Host> {
   let visible = true
   let timer = 0
   let asked = false
+  let allowed = true
   const sync = async (): Promise<LinkStatus> => {
     clearTimeout(timer)
     if (!state.pairing) return 'none'
     if (!asked) {
       asked = true
-      await Phone.askNetwork()
+      allowed = (await Phone.askNetwork()).granted
     }
     const result = await link.sync()
     const status = state.pairing ? result : 'none'
@@ -102,11 +103,13 @@ export async function phoneHost(): Promise<Host> {
     async pair(text) {
       const p = readPairingLink(text)
       if (!p) return 'invalid'
+      // Someone who said no before may have changed their mind by now.
+      asked = false
       link.pair(p)
       const status = await sync()
       if (status === 'ok') return 'ok'
       phone.unpair()
-      return status === 'refused' ? 'refused' : 'offline'
+      return status === 'refused' ? 'refused' : allowed ? 'offline' : 'blocked'
     },
     unpair() {
       clearTimeout(timer)
