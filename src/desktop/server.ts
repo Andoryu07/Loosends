@@ -64,8 +64,10 @@ export class PhoneServer {
   }
 
   close() {
+    // Stop listening first. The other way round, a phone can connect again in between.
+    const closed = new Promise((r) => this.server.close(r))
     this.server.closeAllConnections()
-    return new Promise((r) => this.server.close(r))
+    return closed
   }
 
   startPairing(): Pairing {
