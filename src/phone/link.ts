@@ -92,22 +92,23 @@ export class PhoneLink {
       return { seq, sealed }
     }
 
-    let answer: SyncResponse | null = null
     let refused = false
-    const order = [this.address, ...pairing.addresses].filter((a, i, all) => a && all.indexOf(a) === i)
-    for (const address of order) {
+    const attempt = async (address: string): Promise<SyncResponse> => {
       const { seq, sealed } = await ask()
-      try {
-        const res = await this.post(`http://${address}:${pairing.port}${PATH}`, sealed)
-        if (res.status === 401) refused = true
-        if (res.status !== 200 || !res.body) continue
-        answer = await unseal<SyncResponse>(res.body, pairing.key, `answer:${seq}`)
-        this.address = address
-        break
-      } catch {
-        // Not reachable at this address. Try the next one.
-      }
+      const res = await this.post(`http://${address}:${pairing.port}${PATH}`, sealed)
+      if (res.status === 401) refused = true
+      if (res.status !== 200 || !res.body) throw new Error(`answered ${res.status}`)
+      const answer = await unseal<SyncResponse>(res.body, pairing.key, `answer:${seq}`)
+      this.address = address
+      return answer
     }
+    // Start where it worked last time. After that try the others together, because a dead
+    // address takes seconds to give up on.
+    const usual = this.address
+    const others = pairing.addresses.filter((a) => a !== usual)
+    const answer = await (usual ? attempt(usual) : Promise.reject())
+      .catch(() => Promise.any(others.map(attempt)))
+      .catch(() => null)
     if (state.pairing !== pairing) return 'offline'
     if (!answer) return refused ? 'refused' : 'offline'
 

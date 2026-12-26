@@ -26,6 +26,8 @@ async function pc(store = new Store('pc'), devices: Device[] = []) {
 }
 
 const post: Post = async (url, body) => {
+  // The PC also reports this computer's real addresses. Tests stay on the loopback one.
+  if (!url.startsWith('http://127.0.0.1:')) throw new Error('unreachable')
   const res = await fetch(url, { method: 'POST', body: JSON.stringify(body) })
   return { status: res.status, body: res.status === 200 ? ((await res.json()) as Sealed) : null }
 }
@@ -109,6 +111,13 @@ test('the key works for one phone only and stops when it is removed', async () =
   await a.link.sync()
   server.forget(p.id)
   expect(await a.link.sync()).toBe('refused')
+})
+
+test('a dead address does not hold up a working one', async () => {
+  const { server } = await pc()
+  const a = phone((url, body) => (url.includes('10.9.9.9') ? new Promise(() => {}) : post(url, body)))
+  a.link.pair({ ...server.startPairing(), addresses: ['10.9.9.9', '127.0.0.1'] })
+  expect(await a.link.sync()).toBe('ok')
 })
 
 test('a replayed request is refused', async () => {
