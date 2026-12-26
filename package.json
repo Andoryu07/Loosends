@@ -1,0 +1,22 @@
+{
+  "name": "loosends",
+  "productName": "Loosends",
+  "version": "1.0.0",
+  "description": "Keep the loose ends of your projects and send them to the Claude session that can fix them.",
+  "author": "Andoryu07 <196336286+Andoryu07@users.noreply.github.com>",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "dist/desktop/main.cjs",
+  "repository": { "type": "git", "url": "https://github.com/Andoryu07/Loosends.git" },
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build && node scripts/build-desktop.mjs",
+    "start": "npm run build && electron .",
+    "icons": "node scripts/icons.mjs",
+    "setup": "npm run build && electron-builder --win nsis --publish never",
+    "android": "npm run build && cap sync android"
+  }
+}
