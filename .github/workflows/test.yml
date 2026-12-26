@@ -60,6 +60,8 @@ jobs:
       - run: ./gradlew assembleDebug -Pshrink
         working-directory: android
       - run: npx esbuild test/e2e/phone.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/phone-test.mjs
+      # Presses Android's own buttons, such as Allow in a permission prompt.
+      - run: npx playwright install android
       - name: Let the emulator use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
