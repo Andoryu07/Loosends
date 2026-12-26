@@ -2,21 +2,17 @@ import { App } from '@capacitor/app'
 import { CapacitorHttp, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { Preferences } from '@capacitor/preferences'
 import { seedRules } from '../core/rules'
-import { newId, type Snapshot, Store } from '../core/store'
+import { newId } from '../core/store'
 import { readPairingLink, type Sealed } from '../core/wire'
 import { Changes, type Host, type LinkStatus, type PhoneActions } from '../ui/host'
-import { emptyLink, type LinkState, PhoneLink, type Post } from './link'
+import { PhoneLink, type Post } from './link'
+import { type Disk, Memory } from './memory'
 import { Phone } from './native'
 
-const read = async <T>(key: string): Promise<T | null> => {
-  const { value } = await Preferences.get({ key })
-  try {
-    return value ? (JSON.parse(value) as T) : null
-  } catch {
-    return null
-  }
+const disk: Disk = {
+  get: async (key) => (await Preferences.get({ key })).value,
+  set: (key, value) => Preferences.set({ key, value }),
 }
-const write = (key: string, value: unknown) => Preferences.set({ key, value: JSON.stringify(value) })
 
 const post: Post = async (url, body) => {
   const res = await CapacitorHttp.post({
@@ -31,38 +27,17 @@ const post: Post = async (url, body) => {
 }
 
 export async function phoneHost(): Promise<Host> {
-  const [snapshot, savedLink, savedDevice, info, { name }] = await Promise.all([
-    read<Snapshot>('notes'),
-    read<LinkState>('link'),
-    read<string>('device'),
-    App.getInfo(),
-    Phone.name(),
-  ])
+  const [savedDevice, info, { name }] = await Promise.all([disk.get('device'), App.getInfo(), Phone.name()])
   const device = savedDevice ?? `ph${newId().slice(0, 6)}`
-  if (!savedDevice) await write('device', device)
+  if (!savedDevice) await disk.set('device', device)
 
-  const store = new Store(device)
-  if (snapshot) store.load(snapshot)
+  const memory = await Memory.open(disk, device)
+  const { store, link: state } = memory
   seedRules(store)
 
   const changes = new Changes()
-  let saveTimer = 0
-  const saveNotes = () => {
-    clearTimeout(saveTimer)
-    saveTimer = 0
-    return write('notes', store.snapshot())
-  }
-  store.subscribe(() => {
-    saveTimer ||= window.setTimeout(saveNotes, 300)
-    changes.bump()
-  })
-
-  const state: LinkState = { ...emptyLink(), ...savedLink }
-  // The notes have to be on disk before we record that we have them.
-  const link = new PhoneLink(store, state, post, name, async () => {
-    if (saveTimer) await saveNotes()
-    await write('link', state)
-  })
+  store.subscribe(() => changes.bump())
+  const link = new PhoneLink(store, state, post, name, () => memory.save())
 
   let visible = true
   let timer = 0
@@ -114,7 +89,7 @@ export async function phoneHost(): Promise<Host> {
     unpair() {
       clearTimeout(timer)
       link.unpair()
-      void write('link', state)
+      void memory.save()
       Object.assign(phone, { status: 'none', pc: '', addresses: [], lastSync: 0 })
       host.sessions = []
       changes.bump()
@@ -124,7 +99,7 @@ export async function phoneHost(): Promise<Host> {
       if (!state.pairing) return
       state.pairing = { ...state.pairing, addresses: [...new Set([...state.pairing.addresses, address])] }
       phone.addresses = state.pairing.addresses
-      void write('link', state)
+      void memory.save()
       void sync()
     },
   }
@@ -143,8 +118,6 @@ export async function phoneHost(): Promise<Host> {
       if (state.pairing && phone.status !== 'refused') {
         clearTimeout(timer)
         timer = window.setTimeout(sync, 500)
-      } else {
-        void write('link', state)
       }
     },
     openUrl: (url) => void window.open(url, '_blank'),
@@ -182,7 +155,7 @@ export async function phoneHost(): Promise<Host> {
     visible = isActive
     clearTimeout(timer)
     if (isActive) void sync()
-    else if (saveTimer) void saveNotes()
+    else memory.flush()
   })
   await Phone.addListener('shared', () => void takeShared())
   open((await App.getLaunchUrl())?.url)
